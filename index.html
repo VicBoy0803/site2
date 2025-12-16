@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MarketPlace - Site E-commerce</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .fade-in { animation: fadeIn 0.3s ease-out; }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <div id="app"></div>
+
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <script type="text/babel">
+        const { useState, useRef, useEffect } = React;
+
+        // ======= DONNÉES DES PRODUITS =======
+        // Modifiez ici vos produits
+        const products = [
+            { id: 1, name: 'Smartphone Pro X', category: 'Électronique', price: 899, image: '📱', rating: 4.5, stock: 15, description: 'Smartphone haut de gamme avec écran OLED' },
+            { id: 2, name: 'Casque Audio Premium', category: 'Électronique', price: 249, image: '🎧', rating: 4.8, stock: 23, description: 'Casque sans fil avec réduction de bruit' },
+            { id: 3, name: 'T-Shirt Coton Bio', category: 'Mode', price: 29, image: '👕', rating: 4.3, stock: 50, description: 'T-shirt confortable en coton biologique' },
+            { id: 4, name: 'Sac à Dos Urbain', category: 'Accessoires', price: 79, image: '🎒', rating: 4.6, stock: 12, description: 'Sac à dos pratique pour la ville' },
+            { id: 5, name: 'Montre Connectée', category: 'Électronique', price: 349, image: '⌚', rating: 4.7, stock: 8, description: 'Montre intelligente avec suivi fitness' },
+            { id: 6, name: 'Sneakers Sport', category: 'Mode', price: 119, image: '👟', rating: 4.4, stock: 30, description: 'Chaussures de sport confortables' },
+            { id: 7, name: 'Cafetière Expresso', category: 'Maison', price: 199, image: '☕', rating: 4.5, stock: 18, description: 'Machine à café expresso automatique' },
+            { id: 8, name: 'Livre "Inspiration"', category: 'Culture', price: 24, image: '📚', rating: 4.9, stock: 45, description: 'Livre de développement personnel' },
+            { id: 9, name: 'Plante Décorative', category: 'Maison', price: 35, image: '🌿', rating: 4.2, stock: 25, description: 'Plante verte pour décoration intérieure' },
+            { id: 10, name: 'Lunettes de Soleil', category: 'Accessoires', price: 89, image: '🕶️', rating: 4.6, stock: 20, description: 'Lunettes de soleil UV protection' },
+            { id: 11, name: 'Appareil Photo', category: 'Électronique', price: 1299, image: '📷', rating: 4.8, stock: 5, description: 'Appareil photo professionnel 24MP' },
+            { id: 12, name: 'Parfum Élégance', category: 'Beauté', price: 75, image: '💎', rating: 4.7, stock: 33, description: 'Parfum élégant et raffiné' }
+        ];
+
+        // ======= COMPOSANT PRINCIPAL =======
+        function EcommerceStore() {
+            const [cart, setCart] = useState([]);
+            const [showCart, setShowCart] = useState(false);
+            const [selectedCategory, setSelectedCategory] = useState('Tous');
+            const [searchTerm, setSearchTerm] = useState('');
+            const [showAssistant, setShowAssistant] = useState(false);
+            const [messages, setMessages] = useState([
+                { type: 'assistant', text: 'Bonjour! Je suis Sophie, votre assistante shopping. Comment puis-je vous aider aujourd\'hui? 😊' }
+            ]);
+            const [userInput, setUserInput] = useState('');
+            const messagesEndRef = useRef(null);
+
+            const categories = ['Tous', ...new Set(products.map(p => p.category))];
+
+            // Filtrage des produits
+            const filteredProducts = products.filter(product => {
+                const matchesCategory = selectedCategory === 'Tous' || product.category === selectedCategory;
+                const matchesSearch = product.name.toLowerCase().includes(searchTerm.toLowerCase());
+                return matchesCategory && matchesSearch;
+            });
+
+            // Scroll automatique pour le chat
+            useEffect(() => {
+                messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+            }, [messages]);
+
+            // ======= FONCTIONS PANIER =======
+            const addToCart = (product) => {
+                const existing = cart.find(item => item.id === product.id);
+                if (existing) {
+                    setCart(cart.map(item => 
+                        item.id === product.id ? { ...item, quantity: item.quantity + 1 } : item
+                    ));
+                } else {
+                    setCart([...cart, { ...product, quantity: 1 }]);
+                }
+            };
+
+            const removeFromCart = (productId) => {
+                setCart(cart.filter(item => item.id !== productId));
+            };
+
+            const updateQuantity = (productId, newQuantity) => {
+                if (newQuantity === 0) {
+                    removeFromCart(productId);
+                } else {
+                    setCart(cart.map(item => 
+                        item.id === productId ? { ...item, quantity: newQuantity } : item
+                    ));
+                }
+            };
+
+            // ======= LOGIQUE ASSISTANTE =======
+            const getAssistantResponse = (input) => {
+                const lowerInput = input.toLowerCase();
+                
+                if (lowerInput.match(/bonjour|salut|hello|hey/)) {
+                    return 'Bonjour! Ravie de vous aider. Vous cherchez quelque chose en particulier? 😊';
+                }
+                
+                if (lowerInput.includes('électronique') || lowerInput.includes('tech')) {
+                    const techProducts = products.filter(p => p.category === 'Électronique');
+                    return `Je vous recommande nos produits électroniques: ${techProducts.map(p => p.name).join(', ')}. Lequel vous intéresse?`;
+                }
+                
+                if (lowerInput.includes('mode') || lowerInput.includes('vêtement')) {
+                    return 'Pour la mode, nous avons d\'excellents T-shirts en coton bio et des sneakers sport très confortables! 👕👟';
+                }
+                
+                if (lowerInput.includes('pas cher') || lowerInput.includes('budget')) {
+                    const cheapProducts = products.filter(p => p.price < 100);
+                    return `Voici nos produits à moins de 100€: ${cheapProducts.map(p => `${p.name} (${p.price}€)`).join(', ')}`;
+                }
+                
+                const foundProduct = products.find(p => 
+                    lowerInput.includes(p.name.toLowerCase())
+                );
+                
+                if (foundProduct) {
+                    return `Le ${foundProduct.name} est un excellent choix! ${foundProduct.description}. Prix: ${foundProduct.price}€. Il nous reste ${foundProduct.stock} en stock. Voulez-vous l'ajouter au panier?`;
+                }
+                
+                if (lowerInput.includes('panier')) {
+                    if (cart.length === 0) {
+                        return 'Votre panier est vide. Puis-je vous aider à trouver des produits?';
+                    }
+                    const total = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+                    return `Vous avez ${cart.length} produit(s) pour ${total.toFixed(2)}€. Souhaitez-vous procéder au paiement?`;
+                }
+                
+                if (lowerInput.includes('livraison')) {
+                    return 'Livraison gratuite pour les commandes de plus de 50€! Délai: 3-5 jours ouvrés. 📦';
+                }
+                
+                return 'Je peux vous aider à trouver des produits ou répondre à vos questions. Que recherchez-vous? 💬';
+            };
+
+            const handleSendMessage = () => {
+                if (userInput.trim() === '') return;
+                
+                setMessages([...messages, { type: 'user', text: userInput }]);
+                
+                setTimeout(() => {
+                    const response = getAssistantResponse(userInput);
+                    setMessages(prev => [...prev, { type: 'assistant', text: response }]);
+                }, 500);
+                
+                setUserInput('');
+            };
+
+            const totalItems = cart.reduce((sum, item) => sum + item.quantity, 0);
+            const totalPrice = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+
+            // ======= RENDU HTML =======
+            return (
+                <div className="min-h-screen bg-gray-50">
+                    {/* En-tête */}
+                    <header className="bg-white shadow-md sticky top-0 z-50">
+                        <div className="max-w-7xl mx-auto px-4 py-4">
+                            <div className="flex items-center justify-between">
+                                <h1 className="text-2xl font-bold text-indigo-600">MarketPlace</h1>
+                                
+                                <div className="hidden md:flex flex-1 max-w-lg mx-8">
+                                    <div className="relative w-full">
+                                        <input
+                                            type="text"
+                                            placeholder="Rechercher des produits..."
+                                            className="w-full pl-10 pr-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                            value={searchTerm}
+                                            onChange={(e) => setSearchTerm(e.target.value)}
+                                        />
+                                    </div>
+                                </div>
+
+                                <button
+                                    onClick={() => setShowCart(!showCart)}
+                                    className="relative p-2 hover:bg-gray-100 rounded-lg transition"
+                                >
+                                    🛒
+                                    {totalItems > 0 && (
+                                        <span className="absolute -top-1 -right-1 bg-red-500 text-white text-xs rounded-full h-5 w-5 flex items-center justify-center">
+                                            {totalItems}
+                                        </span>
+                                    )}
+                                </button>
+                            </div>
+                        </div>
+                    </header>
+
+                    {/* Bannière */}
+                    <div className="bg-gradient-to-r from-indigo-600 to-purple-600 text-white py-16">
+                        <div className="max-w-7xl mx-auto px-4 text-center">
+                            <h2 className="text-4xl font-bold mb-4">Bienvenue sur MarketPlace</h2>
+                            <p className="text-xl">Découvrez notre sélection de produits de qualité</p>
+                        </div>
+                    </div>
+
+                    {/* Filtres de catégorie */}
+                    <div className="bg-white border-b sticky top-[73px] z-40">
+                        <div className="max-w-7xl mx-auto px-4 py-4">
+                            <div className="flex items-center space-x-2 overflow-x-auto">
+                                {categories.map(category => (
+                                    <button
+                                        key={category}
+                                        onClick={() => setSelectedCategory(category)}
+                                        className={`px-4 py-2 rounded-full whitespace-nowrap transition ${
+                                            selectedCategory === category
+                                                ? 'bg-indigo-600 text-white'
+                                                : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                                        }`}
+                                    >
+                                        {category}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Grille de produits */}
+                    <div className="max-w-7xl mx-auto px-4 py-8">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                            {filteredProducts.map(product => (
+                                <div key={product.id} className="bg-white rounded-lg shadow-md overflow-hidden hover:shadow-xl transition group">
+                                    <div className="relative bg-gradient-to-br from-indigo-100 to-purple-100 h-48 flex items-center justify-center">
+                                        <span className="text-6xl">{product.image}</span>
+                                    </div>
+                                    <div className="p-4">
+                                        <span className="text-xs text-indigo-600 font-semibold">{product.category}</span>
+                                        <h3 className="font-semibold text-lg mt-1 mb-2">{product.name}</h3>
+                                        <div className="flex items-center mb-2">
+                                            <span className="text-yellow-400">⭐</span>
+                                            <span className="ml-1 text-sm text-gray-600">{product.rating}</span>
+                                            <span className="ml-auto text-xs text-gray-500">{product.stock} en stock</span>
+                                        </div>
+                                        <div className="flex items-center justify-between mt-4">
+                                            <span className="text-2xl font-bold text-indigo-600">{product.price}€</span>
+                                            <button
+                                                onClick={() => addToCart(product)}
+                                                className="bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700 transition"
+                                            >
+                                                Ajouter
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+
+                    {/* Bouton Assistante */}
+                    <button
+                        onClick={() => setShowAssistant(!showAssistant)}
+                        className="fixed bottom-6 right-6 bg-gradient-to-r from-indigo-600 to-purple-600 text-white p-4 rounded-full shadow-2xl hover:scale-110 transition z-50 text-2xl"
+                    >
+                        💬
+                    </button>
+
+                    {/* Chat Assistante */}
+                    {showAssistant && (
+                        <div className="fixed bottom-24 right-6 w-96 h-[500px] bg-white rounded-2xl shadow-2xl z-50 flex flex-col overflow-hidden fade-in">
+                            <div className="bg-gradient-to-r from-indigo-600 to-purple-600 text-white p-4 flex items-center justify-between">
+                                <div className="flex items-center space-x-3">
+                                    <div className="w-10 h-10 bg-white rounded-full flex items-center justify-center text-2xl">
+                                        👩‍💼
+                                    </div>
+                                    <div>
+                                        <h3 className="font-bold">Sophie</h3>
+                                        <p className="text-xs opacity-90">Assistante Shopping</p>
+                                    </div>
+                                </div>
+                                <button onClick={() => setShowAssistant(false)} className="text-2xl">×</button>
+                            </div>
+
+                            <div className="flex-1 overflow-y-auto p-4 space-y-3">
+                                {messages.map((msg, idx) => (
+                                    <div
+                                        key={idx}
+                                        className={`flex ${msg.type === 'user' ? 'justify-end' : 'justify-start'}`}
+                                    >
+                                        <div
+                                            className={`max-w-[80%] p-3 rounded-2xl ${
+                                                msg.type === 'user'
+                                                    ? 'bg-indigo-600 text-white'
+                                                    : 'bg-gray-100 text-gray-800'
+                                            }`}
+                                        >
+                                            {msg.text}
+                                        </div>
+                                    </div>
+                                ))}
+                                <div ref={messagesEndRef} />
+                            </div>
+
+                            <div className="p-4 border-t">
+                                <div className="flex space-x-2">
+                                    <input
+                                        type="text"
+                                        value={userInput}
+                                        onChange={(e) => setUserInput(e.target.value)}
+                                        onKeyPress={(e) => e.key === 'Enter' && handleSendMessage()}
+                                        placeholder="Posez votre question..."
+                                        className="flex-1 px-4 py-2 border rounded-full focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                    />
+                                    <button
+                                        onClick={handleSendMessage}
+                                        className="bg-indigo-600 text-white px-4 py-2 rounded-full hover:bg-indigo-700 transition"
+                                    >
+                                        ➤
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Panier */}
+                    {showCart && (
+                        <>
+                            <div 
+                                className="fixed inset-0 bg-black bg-opacity-50 z-40"
+                                onClick={() => setShowCart(false)}
+                            />
+                            <div className="fixed right-0 top-0 h-full w-full max-w-md bg-white shadow-2xl z-50 overflow-y-auto fade-in">
+                                <div className="p-6">
+                                    <div className="flex items-center justify-between mb-6">
+                                        <h2 className="text-2xl font-bold">Panier ({totalItems})</h2>
+                                        <button onClick={() => setShowCart(false)} className="text-3xl">×</button>
+                                    </div>
+
+                                    {cart.length === 0 ? (
+                                        <div className="text-center py-16">
+                                            <div className="text-6xl mb-4">🛒</div>
+                                            <p className="text-gray-500">Votre panier est vide</p>
+                                        </div>
+                                    ) : (
+                                        <>
+                                            <div className="space-y-4 mb-6">
+                                                {cart.map(item => (
+                                                    <div key={item.id} className="flex items-center space-x-4 border-b pb-4">
+                                                        <div className="bg-gradient-to-br from-indigo-100 to-purple-100 w-20 h-20 rounded-lg flex items-center justify-center text-3xl">
+                                                            {item.image}
+                                                        </div>
+                                                        <div className="flex-1">
+                                                            <h3 className="font-semibold">{item.name}</h3>
+                                                            <p className="text-indigo-600 font-bold">{item.price}€</p>
+                                                            <div className="flex items-center space-x-2 mt-2">
+                                                                <button
+                                                                    onClick={() => updateQuantity(item.id, item.quantity - 1)}
+                                                                    className="w-8 h-8 rounded-full bg-gray-200 hover:bg-gray-300"
+                                                                >
+                                                                    -
+                                                                </button>
+                                                                <span className="w-8 text-center font-semibold">{item.quantity}</span>
+                                                                <button
+                                                                    onClick={() => updateQuantity(item.id, item.quantity + 1)}
+                                                                    className="w-8 h-8 rounded-full bg-gray-200 hover:bg-gray-300"
+                                                                >
+                                                                    +
+                                                                </button>
+                                                            </div>
+                                                        </div>
+                                                        <button
+                                                            onClick={() => removeFromCart(item.id)}
+                                                            className="text-red-500 hover:text-red-700 text-2xl"
+                                                        >
+                                                            ×
+                                                        </button>
+                                                    </div>
+                                                ))}
+                                            </div>
+
+                                            <div className="border-t pt-4">
+                                                <div className="flex justify-between text-xl font-bold mb-4">
+                                                    <span>Total:</span>
+                                                    <span className="text-indigo-600">{totalPrice.toFixed(2)}€</span>
+                                                </div>
+                                                <button className="w-full bg-indigo-600 text-white py-3 rounded-lg hover:bg-indigo-700 transition font-semibold">
+                                                    Procéder au paiement
+                                                </button>
+                                            </div>
+                                        </>
+                                    )}
+                                </div>
+                            </div>
+                        </>
+                    )}
+                </div>
+            );
+        }
+
+        // Rendu de l'application
+        const root = ReactDOM.createRoot(document.getElementById('app'));
+        root.render(<EcommerceStore />);
+    </script>
+</body>
+</html>
